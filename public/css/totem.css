@@ -1,0 +1,163 @@
+/* Estrutura comum do autoatendimento: topo, conteúdo e barra do pedido. */
+.totem {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+}
+
+/* Evita que topo e barra fixos cubram o elemento em foco */
+html:has(.totem) {
+	scroll-padding: 96px 0 120px;
+}
+
+.topo {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	background: var(--tinta);
+	color: var(--branco);
+}
+
+.topo__faixa,
+.barra__faixa,
+.totem__conteudo {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.topo__faixa {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 80px;
+}
+
+.topo__voltar {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 48px;
+	margin-left: -0.75rem;
+	padding: 0.5rem 1rem 0.5rem 0.75rem;
+	border-radius: var(--raio);
+	font-size: 1.125rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.topo__voltar:hover {
+	background: var(--tinta-2);
+}
+
+.topo__voltar:focus-visible,
+.barra .btn:focus-visible {
+	box-shadow: 0 0 0 3px var(--tinta), 0 0 0 6px var(--branco);
+}
+
+.topo__logo {
+	width: 64px;
+	height: 64px;
+}
+
+.totem__conteudo {
+	padding-block: 2rem 3rem;
+}
+
+.totem__titulo {
+	font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+	overflow-wrap: anywhere;
+}
+
+.totem__texto {
+	margin-top: 0.375rem;
+	font-size: 1.0625rem;
+	color: var(--texto-suave);
+}
+
+.barra {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	background: var(--tinta);
+	color: var(--branco);
+}
+
+.barra__faixa {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding-block: 1rem;
+}
+
+.barra__resumo {
+	display: grid;
+	margin-right: auto;
+	line-height: 1.25;
+}
+
+.barra__itens {
+	color: var(--rosa);
+	font-weight: 500;
+}
+
+.barra__total {
+	font-size: 1.625rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.barra__cancelar {
+	border-color: #8d8285;
+	color: var(--branco);
+}
+
+.barra__cancelar:hover {
+	background: var(--tinta-2);
+	border-color: var(--branco);
+}
+
+@media (max-width: 560px) {
+	.topo__faixa {
+		min-height: 64px;
+	}
+
+	.topo__logo {
+		width: 48px;
+		height: 48px;
+	}
+
+	.barra__faixa {
+		flex-wrap: wrap;
+		gap: 0.5rem 0.75rem;
+		padding-block: 0.75rem;
+	}
+
+	.barra__resumo {
+		flex: 1 0 100%;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+
+	.barra__total {
+		font-size: 1.375rem;
+	}
+
+	.barra .btn {
+		flex: 1;
+		min-height: 52px;
+		padding-inline: 1rem;
+		font-size: 1rem;
+	}
+
+	.barra .btn--primario {
+		flex: 2;
+	}
+}
+
+/* Os avisos ficam acima da barra, sem cobrir o total e os botões */
+.totem .avisos {
+	bottom: 124px;
+}

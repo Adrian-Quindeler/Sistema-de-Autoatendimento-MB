@@ -2,12 +2,13 @@
   "name": "mb",
   "version": "1.0.0",
   "description": "Este projeto é um sistema de autoatendimento desenvolvido para a lanchonete **Maria Bonita**, com o objetivo de agilizar pedidos e otimizar o atendimento ao cliente.",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon --watch src --exec ts-node src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "migrar-senhas": "ts-node src/scripts/migrar_senhas.ts"
   },
   "keywords": [],
   "author": "",
@@ -22,7 +23,6 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
-    "@types/mercadopago": "^1.5.11",
     "@types/multer": "^2.0.0",
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",

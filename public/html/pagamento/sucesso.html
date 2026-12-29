@@ -1,16 +1,33 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-  <meta charset="UTF-8">
-  <title>Pagamento Aprovado</title>
-  <style>
-    body { font-family: Arial; text-align: center; padding-top: 50px; background-color: #e0ffe0; }
-    h1 { color: #2e7d32; }
-  </style>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#231f20">
+	<title>Pagamento aprovado · Maria Bonita</title>
+	<link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="/css/base.css">
+	<link rel="stylesheet" href="/css/estilo_pagamento.css">
 </head>
-<body>
-  <h1>✅ Pagamento Aprovado!</h1>
-  <p>Obrigado por sua compra. O pagamento foi concluído com sucesso.</p>
-  <a href="../tela_inicial">Voltar à página inicial</a>
+
+<body class="resultado">
+	<main class="resultado__caixa">
+		<img class="resultado__logo" src="/imagens/MariaBonita.png" alt="Maria Bonita" width="128" height="128">
+		<span class="etiqueta etiqueta--sucesso">Pagamento aprovado</span>
+		<h1 class="resultado__titulo">Obrigado pela sua compra!</h1>
+		<p class="resultado__texto">O pagamento foi concluído com sucesso.</p>
+		<a class="btn btn--primario btn--grande" href="/tela_inicial">Voltar ao início</a>
+	</main>
+
+	<script>
+		// Pedido encerrado: limpa os dados para o próximo cliente do totem
+		sessionStorage.clear();
+		localStorage.removeItem("cliente");
+	</script>
 </body>
+
 </html>

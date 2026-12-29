@@ -1,151 +1,88 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Maria Bonita - Tela de Compras</title>
-    <link rel="stylesheet" href="/css/estilo_compras.css">
-    <link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
-    <link rel="shortcut icon" href="/imagens/MariaBonita.png" type="image/x-icon">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Lora:wght@400;500;600&display=swap"
-        rel="stylesheet">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#231f20">
+	<title>Cardápio · Maria Bonita</title>
+	<link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="/css/base.css">
+	<link rel="stylesheet" href="/css/totem.css">
+	<link rel="stylesheet" href="/css/estilo_compras.css">
 </head>
 
-<body class="page">
-    <header class="header">
-        <div class="header__container">
-            <div class="header__back" id="backButton">
-                <svg class="header__back-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                </svg>
-                <span class="header__back-text">Voltar</span>
-            </div>
-            <div class="header__logo-container">
-                <img class="header__logo" src="/imagens/MariaBonita.png" alt="Logo Maria Bonita">
-            </div>
-        </div>
-    </header>
+<body class="totem">
+	<header class="topo">
+		<div class="topo__faixa">
+			<button type="button" class="topo__voltar" id="backButton"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar</button>
+			<img class="topo__logo" src="/imagens/MariaBonita.png" alt="Maria Bonita" width="64" height="64">
+		</div>
+	</header>
 
-    <main class="main">
-        <p id="debug" class="debug"></p>
+	<main class="totem__conteudo">
+		<div class="cardapio__topo">
+			<div>
+				<h1 class="totem__titulo">Olá, <span id="user-name">Cliente</span>! O que vai ser hoje?</h1>
+				<p class="totem__texto">Toque em um produto para adicionar ao pedido.</p>
+			</div>
+			<div class="busca cardapio__busca">
+				<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+				<label class="visualmente-oculto" for="busca">Buscar produtos</label>
+				<input class="campo__entrada" type="search" id="busca" placeholder="Buscar produtos" autocomplete="off">
+			</div>
+		</div>
 
-        <section class="shop">
-            <div class="shop__header">
-                <div class="shop__welcome">
-                    <h1 class="shop__title">Confira Nossos Produtos</h1>
-                    <p class="shop__greeting">Olá, <span id="user-name">Cliente</span>!</p>
-                </div>
-                <div class="shop__search">
-                    <input type="text" class="shop__search-input" placeholder="Buscar produtos...">
-                    <svg class="shop__search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </div>
-            </div>
+		<div class="categorias" id="categorias" role="group" aria-label="Filtrar por categoria"></div>
 
-            <div class="category">
-                <div class="category__header">
-                    <h2 class="category__title">Comidas</h2>
-                </div>
-                <div id="Comidas-container" class="products products--scroll"></div>
-            </div>
+		<div id="cardapio" aria-busy="true"></div>
+		<div id="sem-resultado" role="status"></div>
+	</main>
 
-            <div class="category">
-                <div class="category__header">
-                    <h2 class="category__title">Bebidas</h2>
-                </div>
-                <div id="Bebidas-container" class="products products--scroll"></div>
-            </div>
+	<footer class="barra">
+		<div class="barra__faixa">
+			<div class="barra__resumo" aria-live="polite">
+				<span class="barra__itens" id="cart-count">0 itens</span>
+				<strong class="barra__total" id="cart-total">R$ 0,00</strong>
+			</div>
+			<button type="button" class="btn btn--grande barra__cancelar" id="cancelButton">Cancelar</button>
+			<button type="button" class="btn btn--primario btn--grande" id="checkout" disabled>Finalizar <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+		</div>
+	</footer>
 
-            <div class="category">
-                <div class="category__header">
-                    <h2 class="category__title">Doces</h2>
-                </div>
-                <div id="Doces-container" class="products products--scroll"></div>
-            </div>
+	<dialog class="dialogo" id="cancelar-dialogo" aria-labelledby="cancelar-titulo">
+		<div class="dialogo__topo">
+			<h2 class="dialogo__titulo" id="cancelar-titulo">Cancelar o pedido?</h2>
+			<button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+		</div>
+		<div class="dialogo__corpo">
+			<p>Todos os itens escolhidos serão descartados e você voltará para o início.</p>
+			<div class="dialogo__acoes">
+				<button type="button" class="btn btn--secundario" data-fechar>Continuar pedido</button>
+				<button type="button" class="btn btn--perigo" id="confirmar-cancelar">Sim, cancelar</button>
+			</div>
+		</div>
+	</dialog>
 
-            <div class="category">
-                <div class="category__header">
-                    <h2 class="category__title">Combos</h2>
-                </div>
-                <div id="Combos-container" class="products products--scroll"></div>
-            </div>
-        </section>
-    </main>
+	<dialog class="dialogo" id="voltar-dialogo" aria-labelledby="voltar-titulo">
+		<div class="dialogo__topo">
+			<h2 class="dialogo__titulo" id="voltar-titulo">Voltar ao início?</h2>
+			<button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+		</div>
+		<div class="dialogo__corpo">
+			<p>Os produtos que você escolheu serão descartados.</p>
+			<div class="dialogo__acoes">
+				<button type="button" class="btn btn--secundario" data-fechar>Continuar pedido</button>
+				<button type="button" class="btn btn--perigo" id="confirmar-voltar">Sim, voltar</button>
+			</div>
+		</div>
+	</dialog>
 
-    <footer class="footer">
-        <div class="cart">
-            <div class="cart__summary">
-                <div class="cart__info">
-                    <span class="cart__count">0 itens</span>
-                    <span class="cart__total">Total: R$ 0,00</span>
-                </div>
-                <div class="cart__actions">
-                    <button class="cart__cancel" id="cancelButton">
-                        <svg class="cart__cancel-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="15" y1="9" x2="9" y2="15"></line>
-                            <line x1="9" y1="9" x2="15" y2="15"></line>
-                        </svg>
-                        Cancelar
-                    </button>
-                    <a href="/tela_pagamento" class="cart__checkout-link">
-                        <button class="cart__checkout cart__checkout--disabled" disabled>
-                            <svg class="cart__checkout-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <polyline points="9 11 12 14 22 4"></polyline>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
-                            Finalizar
-                        </button>
-                    </a>
-                </div>
-            </div>
-        </div>
-        <p class="footer__copyright">&copy; 2024 Maria Bonita</p>
-    </footer>
-
-    <div class="popup-overlay" id="cancelPopupOverlay">
-        <div class="popup">
-            <div class="popup-header">
-                <h3>Cancelar Pedido</h3>
-                <button class="popup-close" data-popup="cancelPopupOverlay">&times;</button>
-            </div>
-            <div class="popup-content">
-                <p>Tem certeza que deseja cancelar o pedido?</p>
-                <p class="popup-warning">Todos os itens selecionados serão perdidos.</p>
-                <div class="popup-actions">
-                    <button class="popup-button popup-button--secondary" data-popup="cancelPopupOverlay">Não</button>
-                    <button class="popup-button popup-button--primary" id="confirmCancel">Sim, cancelar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="popup-overlay" id="backPopupOverlay">
-        <div class="popup">
-            <div class="popup-header">
-                <h3>Voltar à Tela Inicial</h3>
-                <button class="popup-close" data-popup="backPopupOverlay">&times;</button>
-            </div>
-            <div class="popup-content">
-                <p>Tem certeza que deseja voltar à tela inicial?</p>
-                <p class="popup-warning">Todos os produtos selecionados serão descartados.</p>
-                <div class="popup-actions">
-                    <button class="popup-button popup-button--secondary" data-popup="backPopupOverlay">Não</button>
-                    <button class="popup-button popup-button--primary" id="confirmBack">Sim, voltar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script src="/js/tratar_produtos.js"></script>
+	<script src="/js/ui.js"></script>
+	<script src="/js/tratar_produtos.js"></script>
 </body>
+
 </html>

@@ -1,59 +1,46 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Maria Bonita - Tela Inicial</title>
-    <link rel="stylesheet" href="/css/estilo_inicial.css">
-    <link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
-    <link rel="shortcut icon" href="/imagens/MariaBonita.png" type="image/x-icon">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Lora:wght@400;500;600&display=swap"
-        rel="stylesheet">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#231f20">
+	<title>Boas-vindas · Maria Bonita</title>
+	<link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="/css/base.css">
+	<link rel="stylesheet" href="/css/entrada.css">
 </head>
 
-<body class="page">
-    <div class="page__background"></div>
+<body>
+	<div class="entrada entrada--totem">
+		<div class="entrada__marca">
+			<img class="entrada__logo" src="/imagens/MariaBonita.png" alt="Maria Bonita" width="500" height="500">
+		</div>
 
-    <header class="header">
-        <div class="header__logo-container">
-            <img class="header__logo" src="/imagens/MariaBonita.png" alt="Logo Maria Bonita">
-        </div>
-        <div class="header__content">
-            <h1 class="header__title">Maria Bonita</h1>
-            <p class="header__text">
-                Olá! Seja bem-vindo à Maria Bonita. <br>
-                Abra e descubra o segredo para um dia melhor!
-            </p>
-            <span class="header-back">Voltar ao painel</span>
-        </div>
-    </header>
+		<main class="entrada__conteudo">
+			<div class="entrada__caixa">
+				<div>
+					<h1 class="entrada__titulo">Olá! Que bom ter você na Maria Bonita.</h1>
+					<p class="entrada__texto">Abra e descubra o segredo para um dia melhor!</p>
+				</div>
+				<form id="nameForm" class="formulario" novalidate>
+					<div class="campo">
+						<label class="campo__rotulo" for="name">Como podemos te chamar?</label>
+						<input class="campo__entrada" type="text" id="name" name="name" placeholder="Seu nome"
+							autocomplete="off" autocapitalize="words" maxlength="60" aria-describedby="name-erro" required>
+						<p class="campo__erro form__error" id="name-erro" role="alert">Digite seu nome para identificarmos o pedido.</p>
+					</div>
+					<a class="btn btn--primario btn--bloco btn--grande" id="continueLink" href="/tela_compras">Ver todos os produtos <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+				</form>
+				<button type="button" class="link header-back">Voltar ao painel</button>
+			</div>
+		</main>
+	</div>
 
-    <main class="main">
-        <div class="container">
-            <div class="card">
-                <div class="card__content">
-                    <h2 class="card__title">Como podemos te chamar?</h2>
-                    <form id="nameForm" class="form">
-                        <div class="form__group">
-                            <input type="text" id="name" name="name" class="form__input" placeholder="Qual o seu nome?"
-                                required>
-                            <p class="form__error">Por favor, informe seu nome</p>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <footer class="footer">
-        <a href="/tela_compras" class="footer__link" id="continueLink">
-            <button class="continueButton">Ver todos os produtos</button>
-        </a>
-        <span class="footer__copy">&copy; 2024 Maria Bonita</span>
-    </footer>
-
-    <script type="module" src="/js/tela_inicial.js"></script>
+	<script type="module" src="/js/tela_inicial.js"></script>
 </body>
+
 </html>

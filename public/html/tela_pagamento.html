@@ -1,146 +1,98 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Maria Bonita - Tela de Pagamento</title>
-	<link rel="shortcut icon" href="/imagens/MariaBonita.png" type="image/x-icon">
-	<link rel="stylesheet" href="/css/estilo_pagamento.css">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#231f20">
+	<title>Pagamento · Maria Bonita</title>
 	<link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
-	<link
-		href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Lora:wght@400;500;600&display=swap"
-		rel="stylesheet">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="/css/base.css">
+	<link rel="stylesheet" href="/css/totem.css">
+	<link rel="stylesheet" href="/css/estilo_pagamento.css">
 </head>
 
-<body>
-	<div class="popup-overlay hidden" id="avaliacao-popup">
-		<div class="popup">
-			<div class="popup-header">
-				<h3>Avalie nosso atendimento</h3>
-				<button class="popup-close" data-popup="avaliacao-popup">&times;</button>
-			</div>
-			<div class="popup-content">
-				<p>O que achou do atendimento?</p>
-				<p>De 0 a 5 estrelas:</p>
-				<div class="stars" id="stars-container">
-					<!-- estrelas criadas dinamicamente via JS -->
-				</div>
-				<div class="popup-actions">
-					<button class="popup-button popup-button--primary" id="enviar-avaliacao">Enviar</button>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<header class="header">
-		<div class="header__container">
-			<div class="header__back"
-				onclick="window.location.href='/tela_compras'; sessionStorage.removeItem('cart');">
-				<svg class="header__back-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-					stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M19 12H5M12 19l-7-7 7-7" />
-				</svg>
-				<span class="header__back-text">Voltar</span>
-			</div>
-			<div class="header__logo-container">
-				<img class="header__logo" src="/imagens/MariaBonita.png" alt="Logo Maria Bonita">
-			</div>
+<body class="totem">
+	<header class="topo">
+		<div class="topo__faixa">
+			<a class="topo__voltar" href="/tela_compras"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar ao cardápio</a>
+			<img class="topo__logo" src="/imagens/MariaBonita.png" alt="Maria Bonita" width="64" height="64">
 		</div>
 	</header>
 
-	<main class="main">
-		<p id="debug" class="debug"></p>
+	<main class="totem__conteudo">
+		<h1 class="totem__titulo">Resumo da compra</h1>
+		<p class="totem__texto" id="orientacao">Confira os itens antes de pagar.</p>
 
-		<div class="shop__welcome">
-			<h1 class="shop__title">Resumo da Compra</h1>
+		<div class="pagamento" id="pagamento">
+			<section class="comanda" id="resumo" aria-label="Itens do pedido"></section>
+
+			<section class="metodos" id="metodos" aria-labelledby="metodos-titulo">
+				<h2 class="metodos__titulo" id="metodos-titulo">Formas de pagamento</h2>
+				<ul class="metodos__lista">
+					<li class="metodo">
+						<img src="/imagens/Pix.png" alt="" width="40" height="40">
+						<div><strong>Pix</strong><p>Na página do Mercado Pago.</p></div>
+					</li>
+					<li class="metodo">
+						<img src="/imagens/cartoes.png" alt="" width="40" height="40">
+						<div><strong>Cartão de débito</strong><p>Não aceitamos cartão de crédito.</p></div>
+					</li>
+					<li class="metodo">
+						<img src="/imagens/dinheiro.png" alt="" width="40" height="40">
+						<div><strong>Dinheiro</strong><p>Pague direto com um atendente.</p></div>
+					</li>
+				</ul>
+				<p class="metodos__nota">Ao finalizar, abriremos a página do Mercado Pago para você concluir o pagamento.</p>
+			</section>
 		</div>
-
-		<section class="shop__sumarry">
-			<div class="payment__container">
-				<div class="product__list">
-					<div class="table__header">
-						<span>Produto</span>
-						<span class="title__align">Quantidade</span>
-						<span class="title__align">Valor</span>
-						<span class="title__align">Subtotal</span>
-					</div>
-					<!-- Conteúdo dos produtos será adicionado pelo JavaScript -->
-				</div>
-			</div>
-		</section>
-
-		<section class="payment__methods">
-			<div class="shop__welcome">
-				<h2 class="shop__title">Método de Pagamento</h2>
-				<p>Este sistema aceita os seguintes métodos de pagamento*:</p>
-			</div>
-			<div class="payment__icons">
-				<img src="/imagens/Pix.png" alt="Pix">
-				<img src="/imagens/cartoes.png" alt="Cartão">
-				<img src="/imagens/dinheiro.png" alt="Dinheiro">
-				<div class="payment__observations">
-					<p>* Aceitamos apenas cartão de débito.</p>
-					<p>* Ao clicar no método, você será redirecionado para outra página.</p>
-					<p>* Ao escolher "dinheiro", resolva o pagamento com um atendente.</p>
-				</div>
-			</div>
-		</section>
 	</main>
 
-	<footer class="footer">
-		<div class="cart">
-			<div class="cart__summary">
-				<div class="cart__actions">
-					<button class="cart__cancel" onclick="cancelarPedido()">
-						<svg class="cart__cancel-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-							fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-							stroke-linejoin="round">
-							<circle cx="12" cy="12" r="10"></circle>
-							<line x1="15" y1="9" x2="9" y2="15"></line>
-							<line x1="9" y1="9" x2="15" y2="15"></line>
-						</svg>
-						Cancelar
-					</button>
-					<a href="" class="cart__checkout-link"> <!-- Navegação retirada para fins de visualização -->
-						<button class="cart__checkout " disabled> <!-- Checkout retirado para fins de visualização -->
-							<svg class="cart__checkout-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-								fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-								stroke-linejoin="round">
-								<polyline points="9 11 12 14 22 4"></polyline>
-								<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-							</svg>
-							Finalizar
-						</button>
-					</a>
-				</div>
+	<footer class="barra" id="barra">
+		<div class="barra__faixa">
+			<div class="barra__resumo">
+				<span class="barra__itens">Total a pagar</span>
+				<strong class="barra__total" id="total">R$ 0,00</strong>
 			</div>
+			<button type="button" class="btn btn--grande barra__cancelar" id="cancelar">Cancelar</button>
+			<button type="button" class="btn btn--primario btn--grande" id="pagar" disabled>Finalizar</button>
 		</div>
-		<p class="footer__copyright">&copy; 2025 Maria Bonita</p>
 	</footer>
 
-
-
-
-	<div class="popup-overlay hidden" id="cancel-confirmation">
-		<div class="popup">
-			<div class="popup-header">
-				<h3>Cancelar Pedido</h3>
-				<button class="popup-close" data-popup="cancel-confirmation">&times;</button>
-			</div>
-			<div class="popup-content">
-				<p>Tem certeza que deseja cancelar o pedido?</p>
-				<p class="popup-warning">Todos os produtos selecionados serão descartados.</p>
-				<div class="popup-actions">
-					<button class="popup-button popup-button--secondary" id="cancel-cancel">Não</button>
-					<button class="popup-button popup-button--primary" id="confirm-cancel">Sim, cancelar</button>
-				</div>
+	<dialog class="dialogo" id="cancelar-dialogo" aria-labelledby="cancelar-titulo">
+		<div class="dialogo__topo">
+			<h2 class="dialogo__titulo" id="cancelar-titulo">Cancelar o pedido?</h2>
+			<button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+		</div>
+		<div class="dialogo__corpo">
+			<p>Todos os itens escolhidos serão descartados e você voltará para o início.</p>
+			<div class="dialogo__acoes">
+				<button type="button" class="btn btn--secundario" data-fechar>Continuar pedido</button>
+				<button type="button" class="btn btn--perigo" id="confirmar-cancelar">Sim, cancelar</button>
 			</div>
 		</div>
-	</div>
+	</dialog>
 
+	<dialog class="dialogo" id="avaliacao-popup" aria-labelledby="avaliacao-titulo">
+		<div class="dialogo__topo">
+			<h2 class="dialogo__titulo" id="avaliacao-titulo">O que achou do atendimento?</h2>
+			<button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+		</div>
+		<form class="dialogo__corpo" id="avaliacao-form">
+			<fieldset class="estrelas" id="stars-container">
+				<legend>Escolha de 1 a 5 estrelas</legend>
+			</fieldset>
+			<div class="dialogo__acoes">
+				<button type="submit" class="btn btn--primario">Enviar avaliação</button>
+			</div>
+		</form>
+	</dialog>
 
-	<script src="https://sdk.mercadopago.com/js/v2"></script>
+	<script src="https://sdk.mercadopago.com/js/v2" defer></script>
+	<script src="/js/ui.js"></script>
 	<script src="/js/script_pagamento.js"></script>
 </body>
 

@@ -1,177 +1,109 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const productList = document.querySelector('.product__list');
     const cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-    let total = 0;
+    const itens = Object.entries(cart);
+    const resumo = document.getElementById('resumo');
 
-    if (Object.keys(cart).length === 0) {
-        productList.innerHTML += "<p style='color: gray'>Nenhum item no carrinho.</p>";
+    document.getElementById('cancelar').addEventListener('click', () => {
+        document.getElementById('cancelar-dialogo').showModal();
+    });
+    document.getElementById('confirmar-cancelar').addEventListener('click', () => {
+        sessionStorage.clear();
+        localStorage.removeItem('cliente');
+        window.location.href = '/tela_inicial';
+    });
+
+    if (itens.length === 0) {
+        document.getElementById('pagamento').classList.add('pagamento--vazio');
+        document.getElementById('orientacao').hidden = true;
+        document.getElementById('metodos').hidden = true;
+        document.getElementById('barra').hidden = true;
+        resumo.innerHTML = UI.estado('Seu pedido está vazio', 'Escolha os produtos no cardápio para continuar.',
+            '<a class="btn btn--primario btn--grande" href="/tela_compras">Ver cardápio</a>');
         return;
     }
 
-    for (const [productName, details] of Object.entries(cart)) {
-        const row = document.createElement('div');
-        row.className = 'table__row';
+    const total = itens.reduce((soma, [, item]) => soma + parseFloat(item.price) * item.quantity, 0);
 
-        const price = parseFloat(details.price);
-        const quantity = details.quantity;
-        const subtotal = price * quantity;
-        total += subtotal;
-
-        row.innerHTML = `
-            <span class="table__cell">${productName}</span>
-            <span class="table__cell quantidade">${quantity}</span>
-            <span class="table__cell">R$ ${price.toFixed(2).replace('.', ',')}</span>
-            <span class="table__cell">R$ ${subtotal.toFixed(2).replace('.', ',')}</span>
-        `;
-
-        productList.appendChild(row);
-    }
-
-    // Linha de total
-    const totalRow = document.createElement('div');
-    totalRow.className = 'table__row';
-    totalRow.innerHTML = `
-        <span class="table__cell" style="grid-column: 1 / span 3; text-align: right;"><strong>Total:</strong></span>
-        <span class="table__cell"><strong>R$ ${total.toFixed(2).replace('.', ',')}</strong></span>
+    resumo.innerHTML = `
+        <ul>
+            ${itens.map(([nome, item]) => `
+                <li class="comanda__item">
+                    <span class="comanda__nome">${UI.esc(nome)}</span>
+                    <span class="comanda__valor">${UI.moeda(parseFloat(item.price) * item.quantity)}</span>
+                    <span class="comanda__detalhe">${UI.esc(item.quantity)} × ${UI.moeda(item.price)}</span>
+                </li>
+            `).join('')}
+        </ul>
+        <p class="comanda__total"><span>Total</span><span>${UI.moeda(total)}</span></p>
     `;
-    productList.appendChild(totalRow);
+    document.getElementById('total').textContent = UI.moeda(total);
 
-    // Habilita/desabilita botão de pagamento
-    const payBtn = document.querySelector('.cart__checkout');
-    if (payBtn) {
-        if (total === 0) {
-            payBtn.setAttribute('disabled', 'true');
-        } else {
-            payBtn.removeAttribute('disabled');
-            payBtn.classList.add('enabled');
-        }
-
-        payBtn.addEventListener('click', async (event) => {
-            event.preventDefault();
-            await processarPagamento(cart);
-        });
-    }
+    const pagar = document.getElementById('pagar');
+    pagar.disabled = total === 0;
+    pagar.addEventListener('click', () => processarPagamento(cart, pagar));
 });
 
+// Reaproveita a cobrança do mesmo cliente e carrinho: tentar de novo não pode duplicar o pedido
+async function obterPreferencia(cart) {
+    const cliente = sessionStorage.getItem('cliente') || localStorage.getItem('cliente');
+    const chave = JSON.stringify([cliente, cart]);
+    const salva = JSON.parse(sessionStorage.getItem('preferencia'));
+    if (salva?.chave === chave) return salva.id;
 
-async function processarPagamento(cart) {
-    if (!cart || Object.keys(cart).length === 0) {
-        alert("Carrinho vazio ou inválido.");
-        return;
+    const response = await fetch('/pagamento/criar-preferencia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cart, cliente }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.id) {
+        const erro = new Error(data.error || 'Preferência de pagamento não criada');
+        // 409: o cliente precisa saber o que mudou no pedido
+        if (response.status === 409) erro.paraCliente = data.error;
+        throw erro;
     }
+    sessionStorage.setItem('preferencia', JSON.stringify({ chave, id: data.id }));
+    return data.id;
+}
+
+async function processarPagamento(cart, botao) {
+    UI.ocupado(botao, true);
 
     try {
-        const response = await fetch('/pagamento/criar-preferencia', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ cart }),
+        const preferencia = await obterPreferencia(cart);
+
+        // Configuração do Mercado Pago com a chave pública
+        const mp = new MercadoPago('TEST-a8f02ffe-cfad-4293-ae54-18adfc1c0159');
+
+        // Realiza o checkout com a preferência criada
+        mp.checkout({
+            preference: { id: preferencia },
+            autoOpen: true,
         });
-
-        const data = await response.json();
-
-        if (data.id) {
-            // Configuração do Mercado Pago com a chave pública
-            const mp = new MercadoPago('TEST-a8f02ffe-cfad-4293-ae54-18adfc1c0159');
-
-            // Realiza o checkout com a preferência criada
-            mp.checkout({
-                preference: {
-                    id: data.id,
-                },
-                autoOpen: true,
-            });
-        } else {
-            alert('Erro ao criar preferência de pagamento');
-        }
     } catch (error) {
         console.error('Erro ao processar pagamento:', error);
-        alert('Erro ao processar pagamento. Tente novamente.');
+        UI.avisar(error.paraCliente || 'Não foi possível abrir o pagamento. Tente de novo ou chame um atendente.', 'erro');
     }
-}
 
+    UI.ocupado(botao, false);
+}
 
 function mostrarPopupAvaliacao() {
-    const popup = document.getElementById("avaliacao-popup");
-    popup.classList.remove("hidden");
+    const popup = document.getElementById('avaliacao-popup');
+    const estrelas = document.getElementById('stars-container');
 
-    // Botão para fechar o popup (X)
-    const closeButton = popup.querySelector('.popup-close');
-    if (closeButton) {
-        closeButton.onclick = () => {
-            popup.classList.add("hidden");
-        };
-    }
-
-    const starsContainer = document.getElementById("stars-container");
-    starsContainer.innerHTML = "";
-
+    estrelas.querySelectorAll('label').forEach((label) => label.remove());
     for (let i = 1; i <= 5; i++) {
-        const star = document.createElement("span");
-        star.innerHTML = "&#9733;";
-        star.classList.add("star");
-        star.dataset.value = i;
-
-        star.addEventListener("click", () => selecionarEstrelas(i));
-        starsContainer.appendChild(star);
+        estrelas.insertAdjacentHTML('beforeend',
+            `<label><input class="visualmente-oculto" type="radio" name="nota" value="${i}" required aria-label="${i} de 5">★</label>`);
     }
 
-    document.getElementById("enviar-avaliacao").addEventListener("click", () => {
-        const estrelasSelecionadas = document.querySelectorAll(".star.selected").length;
-        alert(`Obrigado pela sua avaliação de ${estrelasSelecionadas} estrela(s)!`);
-        popup.classList.add("hidden");
-
+    document.getElementById('avaliacao-form').onsubmit = (e) => {
+        e.preventDefault();
+        popup.close();
+        UI.avisar('Obrigado pela sua avaliação!');
         // Aqui você poderia enviar os dados ao backend
-    });
-
-    // Fechar popup clicando fora dele
-    popup.onclick = (e) => {
-        if (e.target === popup) {
-            popup.classList.add("hidden");
-        }
     };
+
+    popup.showModal();
 }
-
-function selecionarEstrelas(n) {
-    const estrelas = document.querySelectorAll(".star");
-    estrelas.forEach((star, i) => {
-        if (i < n) {
-            star.classList.add("selected");
-        } else {
-            star.classList.remove("selected");
-        }
-    });
-}
-
-function cancelarPedido() {
-	const popup = document.getElementById('cancel-confirmation');
-	popup.classList.remove('hidden');
-
-	// Botão para fechar o popup (X)
-	const closeButton = popup.querySelector('.popup-close');
-	if (closeButton) {
-		closeButton.onclick = () => {
-			popup.classList.add('hidden');
-		};
-	}
-
-	// Botão "Sim, cancelar"
-	document.getElementById('confirm-cancel').onclick = () => {
-		sessionStorage.clear();
-		window.location.href = './tela_inicial';
-	};
-
-	// Botão "Não"
-	document.getElementById('cancel-cancel').onclick = () => {
-		popup.classList.add('hidden');
-	};
-
-	// Fechar popup clicando fora dele
-	popup.onclick = (e) => {
-		if (e.target === popup) {
-			popup.classList.add('hidden');
-		}
-	};
-}
-

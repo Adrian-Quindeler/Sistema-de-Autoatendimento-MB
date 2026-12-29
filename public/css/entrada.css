@@ -1,0 +1,344 @@
+/* Telas de entrada: login do painel e boas-vindas do totem. */
+.entrada {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	min-height: 100dvh;
+}
+
+/* Painel preto com o logo em destaque e flores saindo da borda */
+.entrada__marca {
+	position: relative;
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+	background: var(--tinta);
+	overflow: hidden;
+}
+
+.entrada__marca::before,
+.entrada__marca::after {
+	content: "";
+	position: absolute;
+	aspect-ratio: 1;
+	background: url("/imagens/Icons/flor.svg") center / contain no-repeat;
+}
+
+.entrada__marca::before {
+	width: clamp(140px, 22vw, 300px);
+	left: -5%;
+	bottom: -7%;
+}
+
+.entrada__marca::after {
+	width: clamp(70px, 10vw, 140px);
+	top: 7%;
+	right: 8%;
+	rotate: 15deg;
+}
+
+.entrada__logo {
+	position: relative;
+	z-index: 1;
+	width: min(62%, 420px);
+	height: auto;
+}
+
+.entrada__conteudo {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	padding: 2rem clamp(1.25rem, 5vw, 4rem);
+}
+
+.entrada__caixa {
+	display: grid;
+	gap: 1.75rem;
+	width: 100%;
+	max-width: 440px;
+}
+
+.entrada__titulo {
+	font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+}
+
+.entrada__texto {
+	margin-top: 0.75rem;
+	font-size: 1.125rem;
+	color: var(--texto-suave);
+}
+
+.formulario {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.senha {
+	position: relative;
+}
+
+.senha .campo__entrada {
+	padding-right: 3.25rem;
+}
+
+.toggle-password {
+	position: absolute;
+	inset: 2px 2px 2px auto;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	border-radius: var(--raio-p);
+	color: var(--texto-suave);
+}
+
+.hidden {
+	display: none;
+}
+
+.abas {
+	display: flex;
+	gap: 0.25rem;
+	border-bottom: 1px solid var(--linha);
+}
+
+.login-tab {
+	min-height: 48px;
+	padding: 0.5rem 1rem;
+	border-radius: var(--raio-p) var(--raio-p) 0 0;
+	border-bottom: 3px solid transparent;
+	font-weight: 500;
+	color: var(--texto-suave);
+}
+
+.login-tab:hover {
+	color: var(--texto);
+}
+
+.login-tab--active {
+	border-color: var(--rosa-forte);
+	font-weight: 600;
+	color: var(--texto);
+}
+
+.notification {
+	position: fixed;
+	inset: auto 1rem 1rem;
+	z-index: 10;
+	width: fit-content;
+	max-width: calc(100% - 2rem);
+	margin-inline: auto;
+	padding: 0.875rem 1.25rem;
+	border-radius: var(--raio);
+	background: var(--erro);
+	color: var(--branco);
+	font-weight: 500;
+	box-shadow: var(--sombra);
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity 0.18s, visibility 0.18s;
+}
+
+.notification.show {
+	visibility: visible;
+	opacity: 1;
+}
+
+.notification.success {
+	background: var(--sucesso);
+}
+
+.link {
+	justify-self: center;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--raio-p);
+	font-weight: 500;
+	color: var(--carmim);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.link:hover {
+	color: var(--tinta);
+}
+
+/* Totem: alvos e textos maiores */
+.entrada--totem .entrada__caixa {
+	max-width: 520px;
+}
+
+.entrada--totem .campo__rotulo {
+	font-family: var(--fonte-titulo);
+	font-size: 1.375rem;
+}
+
+.entrada--totem .campo__entrada {
+	min-height: 64px;
+	padding-inline: 1.25rem;
+	border-radius: var(--raio);
+	font-size: 1.25rem;
+}
+
+/* Validação e janelas criadas por tela_inicial.js */
+.form__error {
+	display: none;
+}
+
+#name.form__input--error {
+	border-color: var(--erro);
+}
+
+.overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	background: rgb(35 31 32 / 0.6);
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+.popup {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	z-index: 11;
+	width: min(calc(100% - 2rem), 460px);
+	padding: 1.25rem 1.5rem 1.5rem;
+	border-radius: var(--raio-g);
+	background: var(--superficie);
+	box-shadow: var(--sombra);
+	opacity: 0;
+	translate: -50% -46%;
+	transition: opacity 0.2s, translate 0.2s;
+}
+
+.overlay.show {
+	opacity: 1;
+}
+
+.popup.show {
+	opacity: 1;
+	translate: -50% -50%;
+}
+
+.popup-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 0.5rem;
+}
+
+.close-button {
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	font-size: 1.75rem;
+	line-height: 1;
+}
+
+.close-button:hover {
+	background: var(--rosa-claro);
+}
+
+.popup-content {
+	display: grid;
+	gap: 1rem;
+}
+
+.popup-content input {
+	width: 100%;
+	min-height: 48px;
+	padding: 0.625rem 0.875rem;
+	border: 1.5px solid var(--borda-campo);
+	border-radius: var(--raio-p);
+}
+
+#confirmButton,
+#alertCloseButton {
+	min-height: 48px;
+	padding: 0.5rem 1.5rem;
+	border-radius: var(--raio);
+	background: var(--rosa);
+	font-weight: 600;
+}
+
+#confirmButton:hover,
+#alertCloseButton:hover {
+	background: var(--rosa-forte);
+}
+
+.custom-alert {
+	position: fixed;
+	inset: 0;
+	z-index: 12;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background: rgb(35 31 32 / 0.6);
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+.custom-alert.show {
+	opacity: 1;
+}
+
+.custom-alert-content {
+	display: grid;
+	justify-items: center;
+	gap: 1.25rem;
+	width: min(100%, 380px);
+	padding: 1.75rem 1.5rem;
+	border-radius: var(--raio-g);
+	background: var(--superficie);
+	text-align: center;
+	font-weight: 500;
+}
+
+/* Celular e totem em pé: marca em cima, com a curva do prato do logo */
+@media (max-width: 800px), (orientation: portrait) {
+	.entrada {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(200px, 38dvh) 1fr;
+	}
+
+	.entrada__marca {
+		border-radius: 0 0 50% 50% / 0 0 14% 14%;
+	}
+
+	.entrada__logo {
+		width: auto;
+		height: min(28dvh, 420px);
+	}
+
+	.entrada__conteudo {
+		align-content: start;
+		padding-top: 2.5rem;
+	}
+}
+
+/* Totem grande em pé: ocupa melhor a altura da tela */
+@media (orientation: portrait) and (min-width: 801px) {
+	.entrada__conteudo {
+		align-content: center;
+		padding-top: 2rem;
+	}
+
+	.entrada--totem .entrada__caixa {
+		gap: 2.5rem;
+		max-width: 720px;
+	}
+
+	.entrada--totem .entrada__titulo {
+		font-size: 3.5rem;
+	}
+
+	.entrada--totem .entrada__texto {
+		font-size: 1.5rem;
+	}
+
+	.entrada--totem .campo__entrada,
+	.entrada--totem .btn--grande {
+		min-height: 80px;
+		font-size: 1.5rem;
+	}
+}

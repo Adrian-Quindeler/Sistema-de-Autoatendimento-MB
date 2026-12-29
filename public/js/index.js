@@ -1,47 +1,40 @@
 document.addEventListener("DOMContentLoaded", () => {
-	const total_vendas_dashboard = document.getElementById("kpi-card-value-sales");
-	const valor_liquido_dashboard = document.getElementById("kpi-card-value-revenue");
-
-	// Debug: verificar se os elementos foram encontrados
-	console.log('Elemento vendas:', total_vendas_dashboard);
-	console.log('Elemento receita:', valor_liquido_dashboard);
-
-	// Buscar dados do total de pedidos
-	fetch("/pedidos/total", {
-		method: "GET",
-		headers: {
-			"Content-Type": "application/json"
-		}
-	})
-	.then(response => {
-		if (!response.ok) {
-			throw new Error('Erro na requisição');
-		}
-		return response.json();
-	})
-	.then(data => {
-		console.log('Dados recebidos da API:', data); // Debug
-		
-		// A API retorna um array, então pegamos o primeiro elemento
-		const resultado = data[0];
-		console.log('Resultado extraído:', resultado); // Debug
-		
-		if (total_vendas_dashboard && valor_liquido_dashboard) {
-			// Atualizar número total de vendas (sem R$ pois é quantidade)
-			total_vendas_dashboard.innerHTML = `${resultado.total_pedidos || 0}`;
-			
-			// Atualizar valor líquido total (com R$ pois é valor monetário)
-			const valorTotal = parseFloat(resultado.valor_total) || 0;
-			valor_liquido_dashboard.innerHTML = `R$ ${valorTotal.toFixed(2)}`;
-			
-			console.log('Valores atualizados - Vendas:', resultado.total_pedidos, 'Receita:', valorTotal);
-		} else {
-			console.error('Elementos não encontrados no DOM');
-		}
-	})
-	.catch(error => {
-		console.error('Erro ao carregar dados:', error);
-		total_vendas_dashboard.innerHTML = '0';
-		valor_liquido_dashboard.innerHTML = 'R$ 0,00';
-	});
+	carregarTotais();
+	carregarAbertos();
 });
+
+function preencher(id, texto) {
+	document.getElementById(id).textContent = texto;
+}
+
+async function buscar(url) {
+	const response = await UI.api(url);
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return response.json();
+}
+
+// Totais dos pedidos finalizados
+async function carregarTotais() {
+	try {
+		const [resultado] = await buscar("/pedidos/total"); // a API retorna um array com uma linha
+		const pedidos = Number(resultado?.total_pedidos) || 0;
+		const valor = Number(resultado?.valor_total) || 0;
+		preencher("kpi-receita", UI.moeda(valor));
+		preencher("kpi-vendas", pedidos.toLocaleString("pt-BR"));
+		preencher("kpi-medio", pedidos ? UI.moeda(valor / pedidos) : "—");
+	} catch (error) {
+		console.error("Erro ao carregar totais:", error);
+		// Traço em vez de zero: a falha não pode parecer um dia sem vendas
+		["kpi-receita", "kpi-vendas", "kpi-medio"].forEach((id) => preencher(id, "—"));
+		UI.avisar("Não foi possível carregar os indicadores. Atualize a página.", "erro");
+	}
+}
+
+async function carregarAbertos() {
+	try {
+		preencher("kpi-abertos", (await buscar("/pedidos")).length.toLocaleString("pt-BR"));
+	} catch (error) {
+		console.error("Erro ao carregar pedidos em aberto:", error);
+		preencher("kpi-abertos", "—");
+	}
+}

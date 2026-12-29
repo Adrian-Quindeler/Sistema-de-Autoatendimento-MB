@@ -1,66 +1,72 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pedidos - Maria Bonita</title>
-    <link rel="stylesheet" href="/css/tela_pedidos.css">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#231f20">
+	<title>Pedidos · Maria Bonita</title>
+	<link rel="icon" href="/imagens/MariaBonita.png" type="image/png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="/css/base.css">
+	<link rel="stylesheet" href="/css/admin.css">
+	<link rel="stylesheet" href="/css/tela_pedidos.css">
 </head>
+
 <body>
-    <div class="app">
-        <!-- Cabeçalho -->
-        <header class="header">
-            <div class="header__container">
-                <div class="header__logo-container">
-                    <img src="imagens/MariaBonita.png" alt="Logo Maria Bonita" class="header__logo">
-                    <h1 class="header__title">Lista de Pedidos</h1>
-                </div>
-                <div class="header__actions">
-                    <a href="index" class="btn btn--secondary btn--back">
-                        <span class="btn__icon">←</span>
-                        <span class="btn__text">Voltar</span>
-                    </a>
-                    <div class="search">
-                        <input type="text" id="search-input" class="search__input" placeholder="Buscar por cliente ou pedido...">
-                    </div>
-                </div>
-            </div>
-        </header>
+	<div class="painel">
+		<aside class="lateral" id="menu"></aside>
+		<script src="/js/admin_menu.js"></script>
 
-        <!-- Conteúdo principal -->
-        <main class="main">
-            <div class="products">
-                <div class="products__header">
-                    <div class="products__column">Cliente</div>
-                    <div class="products__column">Produtos</div>
-                    <div class="products__column">Valor</div>
-                    <div class="products__column">Está pago?</div>
-                    <div class="products__column">Ações</div>
-                </div>
-                
-                <div id="products-list" class="products__list">
-                    <!-- Linhas de pedidos inseridas via JS -->
-                </div>
-            </div>
+		<main class="conteudo">
+			<header class="pagina__topo">
+				<div>
+					<h1 class="pagina__titulo">Pedidos em aberto</h1>
+					<p class="pagina__resumo" id="resumo" role="status">Carregando pedidos…</p>
+				</div>
+				<button type="button" class="btn btn--secundario" id="atualizar">Atualizar lista</button>
+			</header>
 
-            <div class="pagination">
-                <button id="prev-page" class="pagination__button pagination__button--prev" disabled>
-                    <span class="pagination__icon">←</span>
-                    <span class="pagination__text">Anterior</span>
-                </button>
-                <div id="pagination-info" class="pagination__info">Página 1 de 1</div>
-                <button id="next-page" class="pagination__button pagination__button--next" disabled>
-                    <span class="pagination__text">Próxima</span>
-                    <span class="pagination__icon">→</span>
-                </button>
-            </div>
-        </main>
+			<div class="filtros">
+				<div class="campo campo--busca">
+					<label class="campo__rotulo" for="search-input">Buscar</label>
+					<div class="busca">
+						<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+						<input class="campo__entrada" type="search" id="search-input" placeholder="Cliente, produto ou número" autocomplete="off">
+					</div>
+				</div>
+			</div>
 
-        <footer class="footer">
-            <p class="footer__text">&copy; 2024 Maria Bonita</p>
-        </footer>
-    </div>
-    <script src="/js/tela_pedidos.js"></script>
+			<div class="bloco" id="lista" aria-busy="true"></div>
+
+			<nav class="paginacao" id="paginacao" aria-label="Paginação" hidden>
+				<button type="button" class="btn btn--secundario" id="prev-page">Anterior</button>
+				<span class="paginacao__info" id="pagination-info" role="status"></span>
+				<button type="button" class="btn btn--secundario" id="next-page">Próxima</button>
+			</nav>
+		</main>
+	</div>
+
+	<dialog class="dialogo" id="finalizar-dialogo" aria-labelledby="finalizar-titulo">
+		<div class="dialogo__topo">
+			<h2 class="dialogo__titulo" id="finalizar-titulo">Finalizar pedido?</h2>
+			<button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+		</div>
+		<div class="dialogo__corpo">
+			<p id="finalizar-texto"></p>
+			<p class="etiqueta etiqueta--alerta" id="finalizar-alerta">Este pedido ainda não foi pago</p>
+			<div class="dialogo__acoes">
+				<button type="button" class="btn btn--secundario" data-fechar>Voltar</button>
+				<button type="button" class="btn btn--primario" id="confirmar-finalizar">Finalizar pedido</button>
+			</div>
+		</div>
+	</dialog>
+
+	<script src="/js/ui.js"></script>
+	<script src="/js/lista.js"></script>
+	<script src="/js/tela_pedidos.js"></script>
 </body>
+
 </html>

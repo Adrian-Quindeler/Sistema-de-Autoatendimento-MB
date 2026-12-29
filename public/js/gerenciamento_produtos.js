@@ -1,210 +1,183 @@
-let currentProductId = null;
+const ESTOQUE_BAIXO = 5;
 
-// Comportamento dos botões de cada modal
-document.addEventListener("DOMContentLoaded", () => {
-	fetchProducts();
+const ORDENS = {
+	"name-asc": (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+	"name-desc": (a, b) => b.nome.localeCompare(a.nome, "pt-BR"),
+	"price-asc": (a, b) => a.preco - b.preco,
+	"price-desc": (a, b) => b.preco - a.preco,
+};
 
-	document.getElementById("product-form").addEventListener("submit", handleProductFormSubmit);
+const campo = (id) => document.getElementById(id);
+const busca = campo("search-input");
+const filtroCategoria = campo("category-filter");
+const filtroOrdem = campo("sort-filter");
+const modalEdicao = campo("product-modal");
+const modalExclusao = campo("confirm-delete-modal");
+let produtos = [];
+let produtoAtual = null;
 
-	document.getElementById("close-modal").addEventListener("click", () => { closeModal("product-modal"); });
-	document.getElementById("cancel-button").addEventListener("click", () => { closeModal("product-modal"); });
-
-	document.getElementById("close-confirm-delete-modal").addEventListener("click", () => { closeModal("confirm-delete-modal"); });
-	document.getElementById("close-confirm-update-modal").addEventListener("click", () => { closeModal("confirm-update-modal"); });
-
-	document.getElementById("cancel-delete").addEventListener("click", () => { closeModal("confirm-delete-modal"); });
-	document.getElementById("cancel-update").addEventListener("click", () => { closeModal("confirm-update-modal"); });
-
-	document.getElementById("confirm-delete").addEventListener("click", handleDeleteProduct);
-	document.getElementById("confirm-update").addEventListener("click", handleConfirmUpdate);
+const lista = criarLista({
+	porPagina: 10,
+	linhas: htmlProdutos,
+	vazio: () => produtos.length
+		? UI.estado("Nenhum produto encontrado", "Mude a busca ou limpe os filtros para ver os outros produtos.")
+		: UI.estado("Nenhum produto cadastrado", "Cadastre o primeiro produto para montar o cardápio.",
+			'<a class="btn btn--primario" href="/cadastro_produtos">Novo produto</a>'),
 });
 
-// API que trás os produtos do banco de dados
+document.addEventListener("DOMContentLoaded", fetchProducts);
+busca.addEventListener("input", () => filtrar(true));
+filtroCategoria.addEventListener("change", () => filtrar(true));
+filtroOrdem.addEventListener("change", () => filtrar(true));
+campo("clear-filters").addEventListener("click", () => {
+	busca.value = "";
+	filtroCategoria.value = "";
+	filtroOrdem.value = "name-asc";
+	filtrar(true);
+});
+
+// API que traz os produtos do banco de dados
 async function fetchProducts() {
+	if (!produtos.length) lista.carregando();
 	try {
-		const result = await fetch("/api/produtos");
+		const result = await UI.api("/api/produtos");
 		if (!result.ok) throw new Error("Erro ao buscar produtos");
-		const data = await result.json();
-		renderProducts(data);
-	} 
-	catch (err) {
+		produtos = await result.json();
+		filtrar();
+	} catch (err) {
 		console.error(err);
-		showToast("Erro ao carregar produtos");
+		campo("resumo").textContent = "Lista indisponível";
+		lista.erro("Não foi possível carregar os produtos");
 	}
 }
 
-// Renderiza os produtos na tela
-function renderProducts(products) {
-	const list = document.getElementById("products-list");
-	list.innerHTML = "";
-	products.forEach((product) => {
-		const div = document.createElement("div");
-		div.className = "product-item";
-		div.innerHTML = `
-			<div class="product-item__image-container">
-				<img src="${product.imagem_url}" alt="${product.nome}" class="product-item__image">
-			</div>
-			<div class="product-item__name">${product.nome}</div>
-			<div class="product-item__category">${product.categoria}</div>
-			<div class="product-item__price">R$ ${parseFloat(product.preco).toFixed(2).replace(".", ",")}</div>
-			<div class="product-item__stock">${product.quantidade_estoque} un.</div>
-			<div class="product-item__actions">
-				<button class="product-item__edit-btn" data-id="${product.id}" data-name="${product.nome}">Editar</button>
-				<button class="product-item__delete-btn" data-id="${product.id}" data-name="${product.nome}">Deletar</button>
-			</div>
-		`;
-		list.appendChild(div);
-	});
-
-	setupEventListeners();
+function filtrar(voltarAoInicio = false) {
+	const termo = UI.normalizar(busca.value);
+	const encontrados = produtos
+		.filter((p) => !filtroCategoria.value || p.categoria === filtroCategoria.value)
+		.filter((p) => UI.normalizar(p.nome).includes(termo))
+		.sort(ORDENS[filtroOrdem.value]);
+	const total = `${produtos.length} ${produtos.length === 1 ? "produto" : "produtos"}`;
+	campo("resumo").textContent = encontrados.length === produtos.length
+		? `${total} no cardápio`
+		: `${encontrados.length} de ${total}`;
+	lista.mostrar(encontrados, { voltarAoInicio });
 }
 
-// Abre o modal de editar ou deletra o produto selecionado
-function setupEventListeners() {
-	document.querySelectorAll(".product-item__edit-btn").forEach((button) => {
-		button.addEventListener("click", () => {
-			const productId = button.getAttribute("data-id");
-			const productName = button.getAttribute("data-name");
-			openEditProductModal(productId, productName);
-		});
-	});
-
-	document.querySelectorAll(".product-item__delete-btn").forEach((button) => {
-		button.addEventListener("click", () => {
-			const productId = button.getAttribute("data-id");
-			const productName = button.getAttribute("data-name");
-			openDeleteConfirmModal(productId, productName);
-		});
-	});
+function htmlEstoque(quantidade) {
+	if (quantidade <= 0) return '<span class="etiqueta etiqueta--erro">Sem estoque</span>';
+	if (quantidade <= ESTOQUE_BAIXO) return `<span class="etiqueta etiqueta--alerta">${quantidade} un., acabando</span>`;
+	return `${quantidade} un.`;
 }
 
-// Abre o modal de confirmação de exclusão do produto
-function openDeleteConfirmModal(productId, productName) {
-	currentProductId = productId;
-	document.getElementById("confirm-delete-message").textContent = `Deseja excluir o produto "${productName}"?`;
-	document.getElementById("confirm-delete-modal").classList.add("active");
+function htmlProdutos(itens) {
+	return `
+		<table class="tabela">
+			<thead>
+				<tr>
+					<th scope="col">Produto</th>
+					<th scope="col">Categoria</th>
+					<th scope="col" class="numero">Preço</th>
+					<th scope="col" class="numero">Estoque</th>
+					<th scope="col"><span class="visualmente-oculto">Ações</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				${itens.map((produto) => `
+					<tr>
+						<td><div class="item"><div class="item__foto">${UI.foto(produto.imagem_url, "")}</div><span class="tabela__forte">${UI.esc(produto.nome)}</span></div></td>
+						<td data-rotulo="Categoria">${UI.esc(produto.categoria)}</td>
+						<td data-rotulo="Preço" class="numero">${UI.moeda(produto.preco)}</td>
+						<td data-rotulo="Estoque" class="numero">${htmlEstoque(Number(produto.quantidade_estoque))}</td>
+						<td class="tabela__celula-acoes"><div class="tabela__acoes">
+							<button type="button" class="btn btn--secundario" data-editar="${UI.esc(produto.id)}" aria-label="Editar ${UI.esc(produto.nome)}">Editar</button>
+							<button type="button" class="btn btn--secundario" data-excluir="${UI.esc(produto.id)}" aria-label="Excluir ${UI.esc(produto.nome)}">Excluir</button>
+						</div></td>
+					</tr>
+				`).join("")}
+			</tbody>
+		</table>
+	`;
 }
 
-// Deleta o produto selecionado
-async function handleDeleteProduct() {
-	const response = await fetch(`/api/produtos/${currentProductId}`, {
-		method: "DELETE",
-		headers: {
-			"Content-Type": "application/json"
-		}
-	});
+campo("lista").addEventListener("click", (e) => {
+	if (e.target.closest("[data-recarregar]")) return fetchProducts();
+	const botao = e.target.closest("[data-editar], [data-excluir]");
+	if (!botao) return;
+	const { editar, excluir } = botao.dataset;
+	if (editar) abrirEdicao(editar);
+	else abrirExclusao(excluir);
+});
 
-	if (response.ok) {
-		closeModal("confirm-delete-modal");
-		showToast("Produto deletado com sucesso!");
-		fetchProducts();
-	} else {
-		const error = await response.json();
-		console.error("Erro ao deletar produto:", error);
-		showToast("Erro ao deletar produto");
+function abrirExclusao(id) {
+	produtoAtual = produtos.find((p) => String(p.id) === id);
+	campo("confirm-delete-message").textContent =
+		`“${produtoAtual.nome}” e a foto dele serão apagados do cardápio. Não é possível desfazer.`;
+	modalExclusao.showModal();
+}
+
+// Busca o produto de novo para editar sempre os dados atuais do banco
+async function abrirEdicao(id) {
+	try {
+		const response = await UI.api(`/api/produtos/id/${id}`);
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		[produtoAtual] = await response.json();
+		if (!produtoAtual) throw new Error("Produto não encontrado");
+	} catch (error) {
+		console.error("Erro ao abrir produto:", error);
+		UI.avisar("Não foi possível abrir o produto. Atualize a página.", "erro");
+		return;
 	}
+	campo("product-name").value = produtoAtual.nome;
+	campo("product-category").value = produtoAtual.categoria;
+	campo("product-price").value = produtoAtual.preco;
+	campo("product-stock").value = produtoAtual.quantidade_estoque;
+	campo("image-preview").innerHTML = UI.foto(produtoAtual.imagem_url, `Foto de ${produtoAtual.nome}`);
+	modalEdicao.showModal();
 }
 
-
-// Abre o modal de edição do produto
-function openEditProductModal(productId, productName) {
-	fetch(`/api/produtos/id/${productId}`)
-		.then(res => res.json())
-		.then(products => {
-			const product = products[0]; 
-			if (!product) return;
-
-			document.getElementById("product-id").value    	  = product.id;
-			document.getElementById("product-name").value 	  = product.nome;
-			document.getElementById("product-category").value = product.categoria;
-			document.getElementById("product-price").value    = product.preco;
-			document.getElementById("product-stock").value    = product.quantidade_estoque;
-			document.getElementById("product-image").value    = product.imagem_url;
-
-			updateImagePreview();
-			document.getElementById("modal-title").textContent = `Editar Produto: ${productName}`;
-			currentProductId = product.id;
-			document.getElementById("product-modal").classList.add("active");
+campo("product-form").addEventListener("submit", async (e) => {
+	e.preventDefault();
+	const botao = e.submitter || e.target.querySelector('[type="submit"]');
+	UI.ocupado(botao, true);
+	try {
+		const update = await UI.api(`/api/produtos/${produtoAtual.id}`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				nome: campo("product-name").value.trim(),
+				categoria: campo("product-category").value,
+				preco: parseFloat(campo("product-price").value),
+				quantidade_estoque: parseInt(campo("product-stock").value, 10),
+				imagem_url: produtoAtual.imagem_url,
+			}),
 		});
-}
-
-// Dados do produto para Update
-function getProductFormData() {
-	return {
-		id: document.getElementById("product-id").value,
-		nome: document.getElementById("product-name").value,
-		imagem_url: document.getElementById("product-image").value,
-		categoria: document.getElementById("product-category").value,
-		preco: parseFloat(document.getElementById("product-price").value),
-		quantidade_estoque: parseInt(document.getElementById("product-stock").value)
-	};
-}
-
-function handleProductFormSubmit(event) {
-	event.preventDefault();
-	
-	const formData = getProductFormData();
-	openUpdateConfirmModal(formData);
-}
-
-
-async function handleConfirmUpdate() {
-	const { id, nome, categoria, preco, quantidade_estoque, imagem_url } = getProductFormData();
-
-	const update = await fetch(`/api/produtos/${id}`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			nome,
-			categoria,
-			preco,
-			quantidade_estoque,
-			imagem_url
-		})
-	});
-
-	if (update.ok) {
-		showToast("Produto atualizado com sucesso!");
-		closeModal("product-modal");
+		if (!update.ok) throw new Error(`HTTP ${update.status}`);
+		modalEdicao.close();
+		UI.avisar("Produto atualizado.");
 		fetchProducts();
-	} else {
-		const error = await update.json();
+	} catch (error) {
 		console.error("Erro ao atualizar produto:", error);
-		showToast("Erro ao atualizar produto");
+		UI.avisar("Não foi possível salvar. Suas alterações continuam na tela; tente de novo.", "erro");
 	}
-}
+	UI.ocupado(botao, false);
+});
 
-function updateImagePreview() {
-	const url = document.getElementById("product-image").value;
-	const img = document.getElementById("preview-image");
-	const placeholder = document.querySelector(".image-preview__placeholder");
-	if (url) {
-		img.src = url;
-		img.style.display = "block";
-		placeholder.style.display = "none";
-	} 
-	else {
-		img.style.display = "none";
-		placeholder.style.display = "flex";
+campo("confirm-delete").addEventListener("click", async (e) => {
+	const botao = e.currentTarget;
+	UI.ocupado(botao, true);
+	try {
+		const response = await UI.api(`/api/produtos/${produtoAtual.id}`, {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
+		});
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		modalExclusao.close();
+		UI.avisar("Produto excluído.");
+		fetchProducts();
+	} catch (error) {
+		console.error("Erro ao excluir produto:", error);
+		UI.avisar("Não foi possível excluir o produto. Tente de novo.", "erro");
 	}
-}
-
-function openUpdateConfirmModal(prod) {
-	document.getElementById("summary-name").textContent = prod.nome;
-	document.getElementById("summary-category").textContent = prod.categoria;
-	document.getElementById("summary-price").textContent = `R$ ${prod.preco.toFixed(2).replace(".", ",")}`;
-	document.getElementById("summary-stock").textContent = `${prod.quantidade_estoque} un.`;
-	document.getElementById("confirm-update-modal").classList.add("active");
-}
-
-function showToast(message) {
-	const toast = document.getElementById("toast");
-	const msg = document.getElementById("toast-message");
-	msg.textContent = message;
-	toast.className = "toast show";
-	setTimeout(() => toast.classList.remove("show"), 5000);
-}
-
-function closeModal(id) {
-	document.getElementById(id).classList.remove("active");
-}
+	UI.ocupado(botao, false);
+});

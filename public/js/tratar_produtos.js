@@ -1,237 +1,224 @@
-window.onload = function () {
-    loadProducts('Comida');
-    loadProducts('Bebida');
-    loadProducts('Doce');
-    loadProducts('Combo');
-    updateFinalizeButton();
-    updateTotal();
-    displayUserName();
-    setupPopups();
-};
+const CATEGORIAS = [
+    { tipo: 'Comida', titulo: 'Comidas' },
+    { tipo: 'Bebida', titulo: 'Bebidas' },
+    { tipo: 'Doce', titulo: 'Doces' },
+    { tipo: 'Combo', titulo: 'Combos' },
+];
 
-function displayUserName() {
+const ICONE_MAIS = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const ICONE_MENOS = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+
+const cardapio = document.getElementById('cardapio');
+const filtros = document.getElementById('categorias');
+const busca = document.getElementById('busca');
+const semResultado = document.getElementById('sem-resultado');
+let categoriaAtiva = '';
+
+document.addEventListener('DOMContentLoaded', () => {
     const cliente = sessionStorage.getItem('cliente') || localStorage.getItem('cliente');
-    if (cliente) {
-        document.getElementById('user-name').textContent = cliente;
+    if (cliente) document.getElementById('user-name').textContent = cliente;
+
+    configurarAcoes();
+    atualizarBarra();
+    carregarCardapio();
+});
+
+function lerCarrinho() {
+    return JSON.parse(sessionStorage.getItem('cart')) || {};
+}
+
+// Carrega todas as categorias; as vazias não aparecem
+async function carregarCardapio() {
+    semResultado.innerHTML = '';
+    filtros.innerHTML = '';
+    cardapio.setAttribute('aria-busy', 'true');
+    cardapio.innerHTML = `<div class="produtos">${'<div class="esqueleto produto__esqueleto"></div>'.repeat(8)}</div>`;
+
+    const respostas = await Promise.allSettled(CATEGORIAS.map(async ({ tipo }) => {
+        const response = await fetch(`/api/produtos/categoria/${tipo}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+    }));
+
+    const falhas = respostas.filter((r) => r.status === 'rejected');
+    falhas.forEach((r) => console.error('Erro ao carregar produtos:', r.reason));
+
+    const secoes = CATEGORIAS
+        .map((categoria, i) => ({ ...categoria, produtos: respostas[i].value || [] }))
+        .filter((categoria) => categoria.produtos.length > 0);
+
+    cardapio.setAttribute('aria-busy', 'false');
+
+    if (secoes.length === 0) {
+        cardapio.innerHTML = falhas.length > 0
+            ? UI.estado('Não conseguimos abrir o cardápio', 'Tente de novo ou chame um atendente.',
+                '<button type="button" class="btn btn--primario" data-recarregar>Tentar de novo</button>')
+            : UI.estado('Cardápio em preparação', 'Ainda não há produtos disponíveis. Fale com um atendente.');
+        return;
+    }
+
+    if (falhas.length > 0) UI.avisar('Alguns produtos não carregaram. Atualize a página para ver todos.', 'erro');
+
+    categoriaAtiva = '';
+    filtros.innerHTML = [{ tipo: '', titulo: 'Todos' }, ...secoes].map(({ tipo, titulo }) =>
+        `<button type="button" class="categorias__opcao" data-categoria="${tipo}" aria-pressed="${tipo === ''}">${titulo}</button>`
+    ).join('');
+
+    cardapio.innerHTML = secoes.map(({ tipo, titulo, produtos }) => `
+        <section class="categoria" data-categoria="${tipo}">
+            <h2 class="categoria__titulo">${titulo}</h2>
+            <div class="produtos">${produtos.map(htmlProduto).join('')}</div>
+        </section>
+    `).join('');
+
+    cardapio.querySelectorAll('.produto').forEach(atualizarProduto);
+    filtrar();
+}
+
+function htmlProduto(produto) {
+    return `
+        <article class="produto" data-name="${UI.esc(produto.nome)}" data-price="${UI.esc(produto.preco)}">
+            <div class="produto__foto">${UI.foto(produto.imagem_url, produto.nome)}</div>
+            <div class="produto__dados">
+                <h3 class="produto__nome">${UI.esc(produto.nome)}</h3>
+                <p class="produto__preco">${UI.moeda(produto.preco)}</p>
+            </div>
+            <div class="produto__acoes"></div>
+        </article>
+    `;
+}
+
+// Mostra "Adicionar" ou o seletor de quantidade, conforme o carrinho
+function atualizarProduto(card) {
+    const nome = card.dataset.name;
+    const quantidade = lerCarrinho()[nome]?.quantity || 0;
+    const acoes = card.querySelector('.produto__acoes');
+    const nomeSeguro = UI.esc(nome);
+    const passoEmFoco = acoes.contains(document.activeElement) ? document.activeElement.dataset.passo : null;
+
+    card.classList.toggle('produto--escolhido', quantidade > 0);
+    acoes.innerHTML = quantidade > 0
+        ? `<button type="button" class="produto__passo" data-passo="-1" aria-label="Remover um: ${nomeSeguro}">${ICONE_MENOS}</button>
+           <span class="produto__quantidade"><span class="visualmente-oculto">Quantidade: </span>${quantidade}</span>
+           <button type="button" class="produto__passo" data-passo="1" aria-label="Adicionar mais um: ${nomeSeguro}">${ICONE_MAIS}</button>`
+        : `<button type="button" class="produto__adicionar" data-passo="1" aria-label="Adicionar ${nomeSeguro}">${ICONE_MAIS} Adicionar</button>`;
+
+    // Redesenhar os botões não pode tirar o foco de quem usa teclado
+    if (passoEmFoco) {
+        (acoes.querySelector(`[data-passo="${passoEmFoco}"]`) || acoes.querySelector('button')).focus();
     }
 }
 
-function setupPopups() {
-    document.getElementById('cancelButton').addEventListener('click', function () {
-        const cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-        showPopup('cancelPopupOverlay');
+function mudarQuantidade(card, passo) {
+    const { name, price } = card.dataset;
+    const cart = lerCarrinho();
+    const quantidade = (cart[name]?.quantity || 0) + passo;
+
+    if (quantidade > 0) {
+        cart[name] = { price, quantity: quantidade };
+    } else {
+        delete cart[name];
+    }
+
+    sessionStorage.setItem('cart', JSON.stringify(cart));
+    atualizarProduto(card);
+    atualizarBarra();
+}
+
+function atualizarBarra() {
+    const itens = Object.values(lerCarrinho());
+    const quantidade = itens.reduce((soma, item) => soma + item.quantity, 0);
+    const total = itens.reduce((soma, item) => soma + item.quantity * parseFloat(item.price), 0);
+
+    document.getElementById('cart-count').textContent = `${quantidade} ${quantidade === 1 ? 'item' : 'itens'}`;
+    document.getElementById('cart-total').textContent = UI.moeda(total);
+    document.getElementById('checkout').disabled = quantidade === 0;
+}
+
+function filtrar() {
+    const termo = UI.normalizar(busca.value);
+    let visiveis = 0;
+
+    cardapio.querySelectorAll('.categoria').forEach((secao) => {
+        const daCategoria = !categoriaAtiva || secao.dataset.categoria === categoriaAtiva;
+        let naSecao = 0;
+        secao.querySelectorAll('.produto').forEach((card) => {
+            const mostrar = daCategoria && UI.normalizar(card.dataset.name).includes(termo);
+            card.hidden = !mostrar;
+            if (mostrar) naSecao += 1;
+        });
+        secao.hidden = naSecao === 0;
+        visiveis += naSecao;
     });
 
-    document.getElementById('backButton').addEventListener('click', function () {
-        const cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-        if (Object.keys(cart).length > 0) {
-            showPopup('backPopupOverlay');
+    const temCardapio = cardapio.querySelector('.produto');
+    semResultado.innerHTML = temCardapio && visiveis === 0
+        ? UI.estado('Nenhum produto encontrado', 'Confira o nome digitado ou veja o cardápio completo.',
+            '<button type="button" class="btn btn--primario" data-limpar>Ver cardápio completo</button>')
+        : '';
+}
+
+function escolherCategoria(categoria) {
+    categoriaAtiva = categoria;
+    filtros.querySelectorAll('[data-categoria]').forEach((opcao) => {
+        opcao.setAttribute('aria-pressed', String(opcao.dataset.categoria === categoria));
+    });
+    filtrar();
+}
+
+function configurarAcoes() {
+    // Tocar em qualquer parte do cartão adiciona um item
+    cardapio.addEventListener('click', (e) => {
+        if (e.target.closest('[data-recarregar]')) return carregarCardapio();
+        const card = e.target.closest('.produto');
+        if (!card) return;
+        const botao = e.target.closest('[data-passo]');
+        // Toque entre os botões de quantidade não deve somar por engano
+        if (!botao && e.target.closest('.produto__acoes')) return;
+        mudarQuantidade(card, botao ? Number(botao.dataset.passo) : 1);
+    });
+
+    filtros.addEventListener('click', (e) => {
+        const opcao = e.target.closest('[data-categoria]');
+        if (opcao) escolherCategoria(opcao.dataset.categoria);
+    });
+
+    busca.addEventListener('input', filtrar);
+
+    semResultado.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-limpar]')) return;
+        busca.value = '';
+        escolherCategoria('');
+        busca.focus();
+    });
+
+    document.getElementById('checkout').addEventListener('click', () => {
+        window.location.href = '/tela_pagamento';
+    });
+
+    document.getElementById('cancelButton').addEventListener('click', () => {
+        document.getElementById('cancelar-dialogo').showModal();
+    });
+
+    document.getElementById('backButton').addEventListener('click', () => {
+        if (Object.keys(lerCarrinho()).length > 0) {
+            document.getElementById('voltar-dialogo').showModal();
         } else {
             window.location.href = '/tela_inicial';
         }
     });
 
-    document.querySelectorAll('.popup-close, .popup-button--secondary').forEach(button => {
-        button.addEventListener('click', function () {
-            const popupId = this.getAttribute('data-popup');
-            hidePopup(popupId);
-        });
-    });
-
-    document.getElementById('confirmCancel').addEventListener('click', function () {
-        cancelarPedido();
-        hidePopup('cancelPopupOverlay');
-    });
-
-    document.getElementById('confirmBack').addEventListener('click', function () {
+    document.getElementById('confirmar-cancelar').addEventListener('click', () => {
         sessionStorage.removeItem('cart');
+        sessionStorage.removeItem('preferencia');
+        sessionStorage.removeItem('cliente');
+        localStorage.removeItem('cliente');
         window.location.href = '/tela_inicial';
     });
 
-    document.querySelectorAll('.popup-overlay').forEach(overlay => {
-        overlay.addEventListener('click', function (e) {
-            if (e.target === this) {
-                hidePopup(this.id);
-            }
-        });
+    document.getElementById('confirmar-voltar').addEventListener('click', () => {
+        sessionStorage.removeItem('cart');
+        sessionStorage.removeItem('preferencia');
+        window.location.href = '/tela_inicial';
     });
 }
-
-function showPopup(popupId) {
-    document.getElementById(popupId).classList.add('active');
-    document.body.style.overflow = 'hidden';
-}
-
-function hidePopup(popupId) {
-    document.getElementById(popupId).classList.remove('active');
-    document.body.style.overflow = '';
-}
-
-async function loadProducts(type) {
-    try {
-        const response = await fetch(`/api/produtos/categoria/${type}`);
-        const produtos = await response.json();
-
-        const container = document.getElementById(`${type}s-container`);
-        container.innerHTML = '';
-
-        produtos.forEach(produto => {
-            const productDiv = document.createElement('div');
-            productDiv.className = 'product';
-            productDiv.setAttribute('data-name', produto.nome);
-            productDiv.setAttribute('data-price', produto.preco);
-            productDiv.onclick = function (e) {
-
-                if (!e.target.closest('.product__action')) {
-                    incrementProduct(this);
-                }
-            };
-
-            productDiv.innerHTML = `
-                <div class="product__image-container">
-                    <img class="product__image" src="${produto.imagem_url}" alt="${produto.nome}">
-                    <div class="product__quantity">
-                        <span class="product__quantity-count">0</span>
-                    </div>
-                </div>
-                <h3 class="product__name">${produto.nome}</h3>
-                <p class="product__price">R$ ${Number(produto.preco).toFixed(2).replace('.', ',')}</p>
-                <div class="product__actions">
-                    <button class="product__action product__action--remove" onclick="event.stopPropagation(); decrementProduct(this.closest('.product'))">
-                        <span>-</span>
-                    </button>
-                    <button class="product__action product__action--add" onclick="event.stopPropagation(); incrementProduct(this.closest('.product'))">
-                        <span>+</span>
-                    </button>
-                </div>
-            `;
-            container.appendChild(productDiv);
-        });
-    } catch (err) {
-        console.error('Erro ao carregar produtos:', err);
-
-        const container = document.getElementById(`${type}-container`);
-        container.innerHTML = `<div class="product__error">Erro ao carregar produtos. Verifique a conexão.</div>`;
-    }
-}
-
-function incrementProduct(product) {
-    const counter = product.querySelector('.product__quantity-count');
-    const quantityContainer = product.querySelector('.product__quantity');
-    let count = parseInt(counter.textContent) + 1;
-    counter.textContent = count;
-
-    if (count > 0) {
-        quantityContainer.classList.add('product__quantity--visible');
-        product.classList.add('product--selected');
-    }
-
-    const name = product.getAttribute('data-name');
-    const price = product.getAttribute('data-price');
-
-    let cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-    if (cart[name]) {
-        cart[name].quantity += 1;
-    }
-    else {
-        cart[name] = { 'price': price, 'quantity': 1 };
-    }
-
-    sessionStorage.setItem('cart', JSON.stringify(cart));
-    updateFinalizeButton();
-    updateTotal();
-}
-
-function decrementProduct(product) {
-    const counter = product.querySelector('.product__quantity-count');
-    const quantityContainer = product.querySelector('.product__quantity');
-    let count = parseInt(counter.textContent);
-
-    if (count > 0) {
-        count -= 1;
-        counter.textContent = count;
-
-        const name = product.getAttribute('data-name');
-        let cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-
-        if (cart[name]) {
-            cart[name].quantity -= 1;
-
-            if (cart[name].quantity <= 0) {
-                delete cart[name];
-            }
-
-            sessionStorage.setItem('cart', JSON.stringify(cart));
-        }
-
-        if (count === 0) {
-            quantityContainer.classList.remove('product__quantity--visible');
-            product.classList.remove('product--selected');
-        }
-
-        updateFinalizeButton();
-        updateTotal();
-    }
-}
-
-function updateFinalizeButton() {
-    const cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-    const hasItems = Object.keys(cart).length > 0;
-    const finalizeButton = document.querySelector('.cart__checkout');
-
-    if (hasItems) {
-        finalizeButton.classList.remove('cart__checkout--disabled');
-        finalizeButton.disabled = false;
-    } else {
-        finalizeButton.classList.add('cart__checkout--disabled');
-        finalizeButton.disabled = true;
-    }
-}
-
-function updateTotal() {
-    const cart = JSON.parse(sessionStorage.getItem('cart')) || {};
-    let totalItems = 0;
-    let totalPrice = 0;
-
-    for (const item in cart) {
-        totalItems += cart[item].quantity;
-        totalPrice += cart[item].quantity * parseFloat(cart[item].price);
-    }
-
-    document.querySelector('.cart__count').textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'}`;
-    document.querySelector('.cart__total').textContent = `Total: R$ ${totalPrice.toFixed(2).replace('.', ',')}`;
-}
-
-function cancelarPedido() {
-    sessionStorage.removeItem('cart');
-
-    const quantityCounters = document.querySelectorAll('.product__quantity-count');
-    quantityCounters.forEach(counter => {
-        counter.textContent = '0';
-        const product = counter.closest('.product');
-        product.querySelector('.product__quantity').classList.remove('product__quantity--visible');
-        product.classList.remove('product--selected');
-    });
-
-    updateFinalizeButton();
-    updateTotal();
-    localStorage.removeItem('cliente');
-    sessionStorage.removeItem('cliente');
-    window.location.href = '/tela_inicial';
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelector('.shop__search-input').addEventListener('input', function (e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const products = document.querySelectorAll('.product');
-
-        products.forEach(product => {
-            const productName = product.querySelector('.product__name').textContent.toLowerCase();
-            if (productName.includes(searchTerm)) {
-                product.style.display = 'flex';
-            } else {
-                product.style.display = 'none';
-            }
-        });
-    });
-});
